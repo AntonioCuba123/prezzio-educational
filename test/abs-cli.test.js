@@ -77,10 +77,13 @@ test('abs check compares a real result with the simulation', () => {
   assert.match(r.stdout, /Mismatch/);
 });
 
-test('abs impact ranks the features offered', () => {
+test('abs impact ranks the features offered and refuses unknown ones', () => {
   const ok = run('cli.js', 'impact', '49', '--features', 'Feature A,Feature B', '--wtp', '30,80', '--seed', '1');
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /Biggest gain/);
+  const bad = run('cli.js', 'impact', '49', '--features', 'Feature A,Nope', '--wtp', '30,80');
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr + bad.stdout, /unknown feature "Nope"\. Known features: Feature A/);
 });
 
 test('abs learn updates the WTP scale from observed results', () => {

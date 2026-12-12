@@ -894,12 +894,19 @@ function featureImpact(options = {}) {
   if (!Array.isArray(sim.featuresOffered)) throw new TypeError('featureImpact needs featuresOffered (an array of the features you offer)');
   if (!Number.isInteger(numAgents) || numAgents < 1) throw new RangeError(`invalid numAgents: ${numAgents}. Must be an integer >= 1`);
   const offered = [...new Set(sim.featuresOffered)];
-  const candidates = [...new Set([
+  // Features some customer can need. An offered feature outside this set is almost surely a typo: it would
+  // silently give a 0% baseline, so it is refused (the same rule featureWeights and mustHave already follow).
+  const known = [...new Set([
     ...FEATURE_POOL, ...(sim.persona?.featuresNeeded ?? []),
     ...(Array.isArray(sim.segments) ? sim.segments.flatMap(g => g?.featuresNeeded ?? []) : []),
     ...(sim.featureWeights && typeof sim.featureWeights === 'object' ? Object.keys(sim.featureWeights) : []),
-    ...(Array.isArray(sim.mustHave) ? sim.mustHave : []), ...offered
+    ...(Array.isArray(sim.mustHave) ? sim.mustHave : [])
   ])];
+  for (const name of offered) {
+    if (typeof name !== 'string' || name.trim() === '') throw new TypeError('featuresOffered: feature names must be non-empty strings');
+    if (!known.includes(name)) throw new RangeError(`featuresOffered: unknown feature "${name}". Known features: ${known.join(', ')}`);
+  }
+  const candidates = known;
   const rates = list => {
     const out = [];
     for (let r = 0; r < runs; r++) out.push(runAbsSimulation({ ...sim, featuresOffered: list, price, numAgents, seed: seed + r, agentDetailLimit: 0 }).buyCount / numAgents);
