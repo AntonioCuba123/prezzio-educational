@@ -1,8 +1,8 @@
 # Prezzio Education — Product Requirements Document
 
-**Versión:** 0.1 | **Fecha:** 2026-12-11  
+**Versión:** 0.2 | **Fecha:** 2026-12-11  
 **Autor:** Ricardo Cuba Alván  
-**Estado:** Especificación conceptual  
+**Estado:** Especificación con MVP parcial implementado (ver sección 26)  
 **Mercado inicial:** Perú — educación superior privada  
 **Producto base:** [Prezzio](https://github.com/AntonioCuba123/prezzio)  
 **Categoría:** Computational Economics & Decision Intelligence  
@@ -166,7 +166,9 @@ Flujo: crear proyecto → importar datos → calibrar población → configurar 
 
 Separar motor, orquestación, datos e interfaces. La ejecución computacional no dependerá de un LLM.
 
-## 13. CLI propuesta (no implementada)
+## 13. CLI propuesta
+
+Estado a 2026-12-11: `tuition optimize` (sin `--career`), `stress` (con `--scenario` en lugar de `--scenarios` e `--income-shock`) y `scholarship compare` están implementados; `scholarship optimize`, `market generate`, `program evaluate` y `validate` no lo están. El detalle está en la sección 26. Los comandos de abajo son la propuesta original.
 
 ```bash
 prezzio-edu market generate --agents 10000 --profile peru-private-university --seed 42
@@ -247,16 +249,18 @@ Entregables del piloto: diagnóstico, población calibrada, experimentos de pens
 
 ## 21. Criterios de aceptación MVP
 
-- [ ] Importar datos institucionales estructurados.
-- [ ] Generar poblaciones reproducibles.
-- [ ] Simular al menos 50 precios.
-- [ ] Comparar tres políticas de becas.
-- [ ] Ejecutar tres escenarios económicos.
-- [ ] Calcular demanda, ingresos y beneficio.
-- [ ] Aplicar restricciones de capacidad.
-- [ ] Exportar resultados y parámetros.
-- [ ] Documentar supuestos y limitaciones.
-- [ ] Validar contra un benchmark económico.
+Estado a 2026-12-11. Se marca lo que tiene prueba automatizada o una ejecución verificada; las notas indican los límites.
+
+- [ ] Importar datos institucionales estructurados. Parcial: solo registros de estudiantes (CSV o JSON); faltan admisión, pensiones, costos y capacidad.
+- [x] Generar poblaciones reproducibles. Misma versión, configuración y semilla dan el mismo resultado (prueba automatizada).
+- [x] Simular al menos 50 precios. Un barrido de 51 precios entre 600 y 1.500 con paso 18 se ejecutó con 10.000 agentes.
+- [x] Comparar tres políticas de becas. `scholarship compare` acepta cualquier número de políticas y se ejecutó con tres (necesidad, mérito y general).
+- [x] Ejecutar tres escenarios económicos. `stress` ejecuta la línea base más los escenarios que defina el usuario; se ejecutó con base, adverso y severo.
+- [x] Calcular demanda, ingresos y beneficio.
+- [x] Aplicar restricciones de capacidad. Sorteo o mérito cuando la demanda supera los cupos (prueba automatizada).
+- [x] Exportar resultados y parámetros. CSV (con archivo `.meta.json`) y JSON, con versión, semilla y supuestos.
+- [x] Documentar supuestos y limitaciones. README y aviso en cada resultado; falta una nota metodológica formal.
+- [ ] Validar contra un benchmark económico. Parcial: el motor coincide con la solución analítica del caso de la sección 9 (WTP uniforme, sin presupuesto, capacidad, becas ni choques). Eso valida la implementación, no el modelo frente a datos reales de una universidad.
 
 ## 22. Riesgos
 
@@ -287,4 +291,58 @@ Comenzar con un motor especializado en economía universitaria, no una plataform
 
 La universidad no compra un dashboard adicional: compra capacidad de evaluar consecuencias económicas antes de implementar decisiones.
 
-**Decisiones propuestas pendientes de validación:** mercado inicial peruano, modelo comercial híbrido, stack tecnológico y roadmap de seis meses. Los módulos, comandos y metas son especificaciones, no funcionalidades verificadas. El ejemplo numérico es ficticio. No se ha auditado el repositorio ni verificado exhaustivamente la normativa en esta edición.
+**Decisiones propuestas pendientes de validación:** mercado inicial peruano, modelo comercial híbrido, stack tecnológico y roadmap de seis meses. El ejemplo numérico es ficticio. La normativa de la sección 17 no se ha verificado. El estado de implementación está en la sección 26; fuera de él, los módulos, comandos y metas son especificaciones.
+
+## 26. Estado de implementación (2026-12-11)
+
+Implementación en `src/edu/` (Node.js, sin dependencias), con pruebas automatizadas (`npm test`). Ninguna pieza se ha calibrado ni validado con datos de una universidad real.
+
+### Módulos (sección 6)
+
+| Módulo | Estado |
+|---|---|
+| Synthetic Student Engine | Parcial: disposición a pagar, presupuesto, rango de ingreso, mérito y prioridad de sorteo. Faltan carrera, modalidad, ubicación, atributos requeridos, empleo y probabilidad de deserción |
+| Tuition Pricing Engine | Implementado |
+| Scholarship Engine | Implementado: políticas general, por necesidad y por mérito. No optimiza el diseño de la beca |
+| Academic Product Engine | No implementado |
+| Economic Stress Engine | Implementado: choques de ingreso y de costo definidos por el usuario |
+| Capacity Engine (V2) | Límite simple de cupos, como prevé el MVP |
+| Competitive Market, Student Lifecycle, Campus Expansion (V2 y V3) | No implementados |
+| Governance & Regulatory Engine | Parcial: cada exportación registra versión, semilla y supuestos |
+
+### Requerimientos funcionales (sección 10)
+
+| ID | Estado |
+|---|---|
+| RF-001 | Parcial: solo registros de estudiantes |
+| RF-002, RF-005, RF-006, RF-007, RF-008, RF-009, RF-010, RF-011 | Implementado |
+| RF-003 | Parcial: uniforme o remuestreo de datos importados |
+| RF-004 | No implementado en el motor educativo |
+| RF-012, RF-013, RF-014 | No implementado (hay elasticidad global por precio, no por segmento) |
+| RF-015 | Parcial: frontera beneficio-matrícula y restricción de matrícula mínima |
+| RF-016, RF-017, RF-018, RF-019 | No implementado |
+| RF-020 | Implementado: `tuition_optimize`, `scholarship_compare`, `tuition_stress` y `tuition_benchmark` en el servidor MCP |
+
+### Requerimientos no funcionales (sección 18)
+
+| ID | Estado |
+|---|---|
+| RNF-001 | Verificado con prueba automatizada |
+| RNF-002 | Medido una vez: 100.000 agentes por 51 precios y una réplica en unos 130 ms en esta máquina; falta un benchmark en hardware de referencia |
+| RNF-003 | Medido: 10.000 agentes por 50 precios y una réplica en unos 13 ms en esta máquina (prueba automatizada con límite de 10 s) |
+| RNF-007, RNF-008 | Parcial y cumplido, respectivamente: la exportación registra parámetros y versión; la CLI es independiente de cualquier interfaz web |
+| RNF-004, RNF-005, RNF-006, RNF-009, RNF-010 | No implementado o no evaluado |
+
+### Stack (sección 12)
+
+Hoy: Node.js con CommonJS, sin TypeScript, sin API REST, sin web, sin base de datos. El servidor MCP y la CLI llaman al motor directamente. Todo lo demás de la tabla de la sección 12 sigue siendo propuesta.
+
+### CLI (sección 13)
+
+| Comando propuesto | Estado |
+|---|---|
+| `tuition optimize` | Implementado (sin `--career`) |
+| `stress` | Implementado (`--scenario nombre:ingreso%:costo%`) |
+| `scholarship compare` | Implementado; sustituye en parte a `scholarship optimize`, que no existe |
+| `market generate`, `program evaluate`, `validate` | No implementado |
+| `benchmark` (no estaba en la propuesta) | Implementado: contrasta el motor con la solución analítica |
