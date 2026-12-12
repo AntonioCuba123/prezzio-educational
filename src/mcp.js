@@ -6,6 +6,7 @@
 // required inputs and are echoed back in every answer. The agent must ask for them, never invent them.
 const { runMonteCarlo, sweepPrices } = require('./simulation');
 const { sweepRates, stressRates, STRESS_PRESETS, DEFAULTS } = require('./credit');
+const EDU_TOOLS = require('./edu/mcp-tools').TOOLS;
 
 const SUPPORTED = ['2024-11-05', '2025-03-26', '2025-06-18'];
 const CAVEAT = 'Simulation with synthetic customers and the assumptions listed above. It compares scenarios; it does not predict real sales or defaults. Check the assumptions against real customers or portfolio data.';
@@ -281,6 +282,8 @@ TOOLS.rate_stress = {
   }
 };
 
+Object.assign(TOOLS, EDU_TOOLS);
+
 function send(msg) { process.stdout.write(JSON.stringify(msg) + '\n'); }
 const ok = (id, result) => send({ jsonrpc: '2.0', id, result });
 const fail = (id, code, message) => send({ jsonrpc: '2.0', id, error: { code, message } });
@@ -296,7 +299,7 @@ function handle(msg) {
         protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[SUPPORTED.length - 1],
         capabilities: { tools: {} },
         serverInfo: { name: 'prezzio', version: require('../package.json').version },
-        instructions: 'Simulate a price or a loan rate with synthetic customers. The user\'s assumptions (what customers would pay, cost of funds, loss given default, the rates applicants accept) are REQUIRED inputs: ask the user for them, never invent them, and repeat them when you report results. Results compare scenarios; they are not predictions.'
+        instructions: 'Simulate a price, a loan rate or university tuition and scholarships with synthetic customers or students. The user\'s assumptions (what customers or students would pay, costs, market size, cost of funds, loss given default, the rates applicants accept, economic shocks) are REQUIRED inputs: ask the user for them, never invent them, and repeat them when you report results. Results compare scenarios; they are not predictions.'
       });
     }
     case 'ping': return ok(id, {});

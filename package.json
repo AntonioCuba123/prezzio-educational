@@ -1,0 +1,17 @@
+{
+  "name": "prezzio-educational",
+  "version": "0.1.0",
+  "description": "Agent-based experimentation for private university tuition, scholarships and economic stress (Peru). Simulation compares scenarios; it does not predict enrollment.",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "bin": {
+    "abs": "src/cli.js",
+    "prezzio-edu": "src/edu/cli.js",
+    "abs-credit": "src/credit-cli.js",
+    "prezzio-mcp": "src/mcp.js"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  }
+}
