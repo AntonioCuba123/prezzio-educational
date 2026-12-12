@@ -1,12 +1,12 @@
 # prezzio-educational
 
-Experimentacion economica con agentes sinteticos para decidir pensiones y becas en universidades privadas (mercado inicial: Peru), antes de aplicarlas.
+Experimentación económica con agentes sintéticos para decidir pensiones y becas en universidades privadas (mercado inicial: Perú), antes de aplicarlas.
 
-> La simulacion compara escenarios. No predice matricula real, no identifica causalidad, y la aceptacion simulada no es matricula observada. Los ejemplos de este documento usan supuestos ficticios.
+> La simulación compara escenarios. No predice matrícula real, no identifica causalidad, y la aceptación simulada no es matricula observada. Los ejemplos de este documento usan supuestos ficticios.
 
 ## 1. El problema
 
-Una universidad privada fija su pension casi siempre mirando el pasado: lo que cobro el ano anterior, mas un reajuste, mas lo que cobra la competencia. De ahi salen cuatro dificultades:
+Una universidad privada fija su pensión casi siempre mirando el pasado: lo que cobro el ano anterior, mas un reajuste, mas lo que cobra la competencia. De ahi salen cuatro dificultades:
 
 | Dificultad | Consecuencia |
 |---|---|
