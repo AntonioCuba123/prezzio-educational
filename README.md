@@ -34,7 +34,37 @@ node src/edu/cli.js benchmark --wtp 600,1500 --cost 450 --fixed-cost 300000 --ma
   --price-range 600,1500 --step 75
 ```
 
+```bash
+# Exportar la poblacion sintetica (reproducible con la semilla)
+node src/edu/cli.js market generate --agents 5000 --wtp 600,1500 --budget 500,1200 --income-link 0.5 --seed 42 --out poblacion.csv
+
+# Importar archivos institucionales (admision, pensiones, costos, capacidad) y armar el historial de una carrera
+node src/edu/cli.js import admissions admision.csv
+node src/edu/cli.js import build --admissions admision.csv --pensions pensiones.csv --costs costos.csv \
+  --capacity-file capacidad.csv --career Ingenieria --market-size 2000 --out historial.csv --config-out derivados.json
+
+# Backtest: calibra con los periodos tempranos, predice los ultimos N y compara con modelos simples
+node src/edu/cli.js validate --data historial.csv --holdout-periods 2 --report
+```
+
 Opciones comunes: `--budget MIN,MAX`, `--income-link 0-1`, `--income-passthrough N`, `--capacity N`, `--allocation lottery|merit`, `--agents N`, `--runs N`, `--seed N`, `--students archivo.csv|json`, `--config archivo.json`, `--out resultados.csv|json`. Ayuda completa: `node src/edu/cli.js --help`.
+
+## Datos institucionales y validacion
+
+Formatos de los archivos (CSV con encabezado, separador coma, punto y coma o tabulador; una fila es un periodo):
+
+| Archivo | Columnas (obligatorias primero) |
+|---|---|
+| admision | `period, career, applicants, admitted, enrolled` (unico por periodo y carrera) |
+| pensiones | `period, career, tuition` y opcionales `discount_pct, scholarship_students` |
+| costos | `period, career, category, type (fixed o variable), amount` (total del periodo) |
+| capacidad | `period, career, seats` y opcionales `campus, occupied` |
+| historial (salida de `import build`) | `period, price, enrolled` y opcionales `career, market_size` |
+
+- La pension, los costos y el periodo deben estar en el mismo horizonte. `price` del historial es la pension de lista menos el descuento promedio.
+- Los periodos van en orden cronologico en el archivo; `validate` reserva los ultimos N.
+- `import build` deriva, del ultimo periodo comun, el costo variable por estudiante (costos variables entre matriculados), el costo fijo y los cupos. Son propuestas para que las confirmes: **el rango de WTP y el tamano de mercado nunca se derivan** (el tamano de mercado no es el numero de postulantes).
+- `validate` calibra un WTP uniforme por minimos cuadrados con los periodos de entrenamiento, predice los reservados con el motor y los compara con cuatro referencias: ultimo valor, media, regresion lineal y logit en el precio. Dice si el motor gana, pierde o empata en error absoluto medio. Con pocos periodos la comparacion es evidencia debil; el informe lo advierte.
 
 ## Modelo implementado
 
@@ -51,12 +81,13 @@ Opciones comunes: `--budget MIN,MAX`, `--income-link 0-1`, `--income-passthrough
 | Pieza | Estado |
 |---|---|
 | Poblaciones reproducibles, barrido de precios, demanda/ingresos/beneficio, becas, escenarios, capacidad, replicas, exportacion CSV/JSON, benchmark analitico | Implementado y con pruebas (`npm test`) |
-| Importacion de datos | Solo archivo de registros de estudiantes (CSV o JSON); no hay importadores de admision, costos ni capacidad por sede |
+| Importacion de datos | Registros de estudiantes (CSV o JSON) y archivos de admision, pensiones, costos y capacidad con validacion y derivacion de supuestos. Faltan retencion, oferta y prospectos |
 | Optimizacion | Barrido de precios con restriccion de matricula minima y frontera beneficio-matricula; no hay optimizacion conjunta de pension y beca |
-| Calibracion historica, backtesting, comparacion con logit, elasticidades por segmento | No implementado (obligatorio de forma manual para el piloto) |
+| Backtesting con calibracion de WTP uniforme y comparacion con modelos simples y logit (`validate`) | Implementado; probado solo con datos sinteticos. Falta calibrar con datos reales, elasticidades por segmento y validacion fuera de muestra con muchos periodos |
 | Herramientas MCP (`tuition_optimize`, `scholarship_compare`, `tuition_stress`, `tuition_benchmark`) | Implementado y con pruebas, en el servidor `prezzio-mcp` |
 | Competencia, desercion, expansion de sedes, interfaz web, API REST | No implementado |
-| `market generate`, `program evaluate`, `validate` | No implementado |
+| `market generate`, `validate`, `import` | Implementado (`market generate` sin perfiles predefinidos: los supuestos los da el usuario) |
+| `program evaluate`, `scholarship optimize` | No implementado |
 
 ## Servidor MCP
 

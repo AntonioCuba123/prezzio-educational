@@ -76,9 +76,7 @@ function normalizePolicy(p) {
   return policy;
 }
 
-function normalizeConfig(cfg) {
-  if (!cfg || typeof cfg !== 'object') throw new RangeError('config must be an object');
-  const m = cfg.market || {};
+function normalizeMarket(m) {
   const market = {
     size: need(m.size, 'market.size', { min: 0, gt: true, int: true, required: true }),
     wtp: m.wtp ? needRange(m.wtp, 'market.wtp') : undefined,
@@ -90,6 +88,12 @@ function normalizeConfig(cfg) {
   if (market.wtp && market.students) throw new RangeError('give market.wtp or market.students, not both');
   if (market.students) validateStudents(market.students);
   const agents = need(m.agents === undefined ? Math.min(market.size, 10000) : m.agents, 'market.agents', { min: 1, int: true });
+  return { ...market, agents };
+}
+
+function normalizeConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') throw new RangeError('config must be an object');
+  const market = normalizeMarket(cfg.market || {});
   const econ = {
     unitCost: need(cfg.unitCost, 'unitCost', { min: 0, required: true }),
     fixedCost: need(cfg.fixedCost, 'fixedCost', { min: 0, required: true })
@@ -112,7 +116,7 @@ function normalizeConfig(cfg) {
   const passThrough = need(cfg.incomePassThrough === undefined ? 1 : cfg.incomePassThrough, 'incomePassThrough', { min: 0, max: 5 });
   for (const s of scenarios) if (1 + s.incomeShock * passThrough <= 0) throw new RangeError(`scenario ${s.name}: the income shock wipes out all willingness to pay`);
   return {
-    market: { ...market, agents },
+    market,
     econ, capacity, allocation, prices, policies, scenarios, passThrough,
     runs: need(cfg.runs === undefined ? 200 : cfg.runs, 'runs', { min: 1, int: true }),
     seed: need(cfg.seed === undefined ? 42 : cfg.seed, 'seed', { min: 0, int: true })
@@ -382,4 +386,4 @@ function analyticOptimum(a) {
   return best;
 }
 
-module.exports = { VERSION, METRICS, runGrid, normalizeConfig, buildPopulation, evaluate, pickBest, paretoFrontier, priceGrid, analyticUniform, analyticOptimum, createRng, mixSeed, summarize };
+module.exports = { VERSION, METRICS, runGrid, normalizeConfig, normalizeMarket, buildPopulation, evaluate, pickBest, paretoFrontier, priceGrid, analyticUniform, analyticOptimum, createRng, mixSeed, summarize };
